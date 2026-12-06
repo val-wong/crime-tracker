@@ -125,3 +125,22 @@ export interface IncidentFilters {
 export interface CategoryListResponse {
   categories: string[];
 }
+
+// Mirrors backend/app/schemas/contact.py.
+export type ContactReason = "suggestion" | "data_issue" | "bug" | "collaboration" | "other";
+
+export interface ContactRequest {
+  name: string;
+  email: string;
+  reason: ContactReason;
+  message: string;
+}
+
+// Mirrors backend/app/schemas/contact.py::ContactResponse -- the
+// backend only ever confirms success this way; any failure arrives as
+// a non-2xx response (see submitContact in ../api/client.ts), never as
+// `success: false` in a 200 body.
+export interface ContactResponse {
+  success: boolean;
+  message: string;
+}

@@ -359,4 +359,24 @@ describe("App", () => {
     await user.click(screen.getByRole("button", { name: "Close incident details" }));
     expect(screen.queryByRole("dialog", { name: "Incident details" })).not.toBeInTheDocument();
   });
+
+  it("opens the Contact form from the header and closes it again", async () => {
+    mockFetchSequence(FULL_STATUS, SUMMARY);
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(screen.queryByRole("dialog", { name: "Contact CrimeSignal" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Contact" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Contact CrimeSignal" });
+    expect(
+      within(dialog).getByText(
+        "Questions, suggestions, data corrections, or collaboration ideas are welcome.",
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Close contact form" }));
+    expect(screen.queryByRole("dialog", { name: "Contact CrimeSignal" })).not.toBeInTheDocument();
+  });
 });
