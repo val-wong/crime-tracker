@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 
 import { fetchCategories, fetchStatus, fetchSummary } from "./api/client";
 import type { DatasetStatusResponse, Incident, SummaryResponse } from "./api/types";
+import ContactModal from "./components/ContactModal";
 import DataCaveatInfo from "./components/DataCaveatInfo";
 import FiltersPanel from "./components/FiltersPanel";
 import IncidentDetail from "./components/IncidentDetail";
@@ -24,6 +25,7 @@ export default function App() {
   const [statusLoading, setStatusLoading] = useState(true);
   const [categoryOptions, setCategoryOptions] = useState<string[]>([]);
   const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
+  const [contactOpen, setContactOpen] = useState(false);
 
   const apiFilters = {
     startDate: filters.from,
@@ -89,7 +91,16 @@ export default function App() {
           <h1 className="app__title">CrimeSignal</h1>
           <p className="app__tagline">Chicago — reported incidents, not individual predictions</p>
         </div>
-        <StatusBanner status={status} loading={statusLoading} />
+        <div className="app__header-actions">
+          <StatusBanner status={status} loading={statusLoading} />
+          <button
+            type="button"
+            className="app__contact-button"
+            onClick={() => setContactOpen(true)}
+          >
+            Contact
+          </button>
+        </div>
       </header>
 
       <main className="app__layout">
@@ -121,6 +132,13 @@ export default function App() {
         <>
           <div className="incident-detail__backdrop" onClick={() => setSelectedIncident(null)} />
           <IncidentDetail incident={selectedIncident} onClose={() => setSelectedIncident(null)} />
+        </>
+      )}
+
+      {contactOpen && (
+        <>
+          <div className="contact-modal__backdrop" onClick={() => setContactOpen(false)} />
+          <ContactModal onClose={() => setContactOpen(false)} />
         </>
       )}
     </div>

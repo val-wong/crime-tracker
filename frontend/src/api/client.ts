@@ -1,6 +1,8 @@
 import type {
   BoundingBox,
   CategoryListResponse,
+  ContactRequest,
+  ContactResponse,
   DatasetStatusResponse,
   IncidentAggregateResponse,
   IncidentFilters,
@@ -38,6 +40,18 @@ async function getJson<T>(
   const url = `${API_BASE_URL}${path}${query ? `?${query}` : ""}`;
 
   const response = await fetch(url);
+  if (!response.ok) {
+    throw new ApiError(`Request to ${path} failed with status ${response.status}`, response.status);
+  }
+  return response.json() as Promise<T>;
+}
+
+async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
   if (!response.ok) {
     throw new ApiError(`Request to ${path} failed with status ${response.status}`, response.status);
   }
@@ -104,4 +118,14 @@ export function fetchSummary(options: IncidentFilters = {}): Promise<SummaryResp
     category: options.category,
     neighborhood: options.neighborhood,
   });
+}
+
+// The only POST this frontend makes -- every other endpoint above is a
+// read-only GET. A non-2xx response (invalid payload, or the backend's
+// own 503 when its email provider fails -- see
+// backend/app/api/contact.py) throws ApiError with a generic message;
+// it never carries the response body, so a caller can't accidentally
+// surface backend/provider error detail to the visitor.
+export function submitContact(request: ContactRequest): Promise<ContactResponse> {
+  return postJson<ContactResponse>("/api/contact", request);
 }

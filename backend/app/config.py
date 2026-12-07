@@ -41,6 +41,20 @@ class Settings(BaseSettings):
     # see .env.example.
     chicago_app_token: Optional[str] = None
 
+    # Resend (https://resend.com) API key used by app/services/email.py
+    # to relay Contact form submissions. Optional at the settings level
+    # so the app still starts without one in dev; the contact endpoint
+    # itself fails cleanly (503) if it's unset at request time. Never
+    # commit a real value; see .env.example.
+    resend_api_key: Optional[str] = None
+    # Destination mailbox for Contact form submissions.
+    contact_recipient_email: str = "crimesignal@proton.me"
+    # "From" address for outbound Contact emails. Must be a domain
+    # verified with Resend in production (see
+    # https://resend.com/docs/dashboard/domains/introduction) -- this
+    # default is a safe placeholder, never a personal address.
+    contact_sender_email: str = "CrimeSignal <contact@crimesignal.app>"
+
     @property
     def cors_origins(self) -> list[str]:
         return [origin.strip() for origin in self.backend_cors_origins.split(",") if origin.strip()]
