@@ -103,7 +103,7 @@ Full investigation: [`sources/chicago.md`](./sources/chicago.md)
 - **Rate limits**: None published; anonymous (no-app-token) requests are throttled from a shared IP pool per Socrata's own documentation, with no numeric guarantee — a production adapter should obtain a free app token
 - **Known caveats**: `case_number` is not perfectly unique — confirmed 629 duplicates across a full census of 8.6M rows, fully explained by a publisher-documented policy (one row per victim for homicides, not corrections or offense multiplicity); Socrata's own metadata designates `id` (not `case_number`) as the dataset's official row identifier — use it as `external_record_id`. `updated_on` is a genuine row-level timestamp (unique among cities investigated) but a confirmed bulk-touch event (706 rows, 2 distinct timestamps, spanning a 25-year-old record) shows it can advance without the substantive data changing — fingerprinting is still required, `updated_on` is only a cheap candidate filter. **A real, publicly-documented incident (Feb. 4, 2016) shows the publisher's own pipeline can silently truncate this dataset to near-empty** while still returning a technically successful API response — this platform's `is_complete` flag alone does not protect against a source-side collapse like this; see `sources/chicago-ingestion-design.md` §5 for a proposed plausibility-check safeguard.
 - **Schema notes**: See `sources/chicago.md` §1, §6 for the full field table and schema-drift findings, including a maintained IUCR reference table with an authoritative `active`/inactive flag (10 of 434 codes currently inactive)
-- **Status**: `under review`
+- **Status**: `integrated` — in production via `ChicagoSourceAdapter` (see `operations/chicago-ingestion.md` and the root `README.md`); this is the current production data source
 
 ### New York City, NY
 
@@ -181,10 +181,12 @@ Full investigation: [`sources/city-comparison.md`](./sources/city-comparison.md)
 - **Schema notes**: See `sources/city-comparison.md` §3 for the full field table
 - **Status**: `under review` — **not recommended** as a V1 fallback due to unresolved licensing and shallow historical depth, despite the strongest technical/taxonomy fit of any city investigated
 
-No city, including Denver, has been marked `integrated`. Integrating a
-first city is explicitly a separate, future phase from this
-investigation. See `sources/denver.md` §7 for Denver's own suitability
-assessment, and
+**Update:** Chicago has since been integrated (see its entry above) —
+this was the "Chicago primary" recommendation below being acted on in
+a later phase, not a finding of this investigation itself. No other
+city, including Denver, has been marked `integrated`; a second city's
+integration remains future work (see the root `README.md` "Roadmap").
+See `sources/denver.md` §7 for Denver's own suitability assessment, and
 [`sources/city-comparison.md`](./sources/city-comparison.md) for the
 comparative scoring, architecture-compatibility check, and fallback
 recommendation (Chicago primary, New York City secondary) across the

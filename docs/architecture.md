@@ -3,28 +3,54 @@
 ## High-Level Flow
 
 ```
-Public source
+Public source (Chicago's official open dataset, currently the
+  only production source)
   -> ingestion
   -> immutable/raw source snapshot
   -> normalization
   -> validation
   -> PostgreSQL/PostGIS
-  -> API
-  -> frontend
+  -> API (FastAPI)
+  -> frontend (React/TypeScript + MapLibre GL JS)
   -> trend/pattern analysis
+```
+
+In production, the FastAPI service and the PostgreSQL/PostGIS database
+run on [Render](https://render.com); the frontend is a separately
+deployed static build. See the root [`README.md`](../README.md)
+"Architecture"/"Tech Stack" sections for the full picture, including
+the Contact/feedback workflow, which is a deliberately separate,
+much simpler path that never touches this pipeline or the database:
+
+```
+Contact form -> FastAPI -> Resend -> CrimeSignal inbox
 ```
 
 - **Public source** — a city's official open-data portal or API
   (e.g., a Socrata/ArcGIS endpoint or CSV export). Evaluated per the
   template in [`data-sources.md`](./data-sources.md) before
-  integration.
+  integration. **Chicago's official "Crimes — 2001 to Present" dataset
+  is the first, and so far only, source actually integrated into
+  production** — see [`sources/chicago.md`](./sources/chicago.md) and
+  [`sources/chicago-ingestion-design.md`](./sources/chicago-ingestion-design.md).
 - **Ingestion** — a `SourceAdapter` per source (see
   `backend/app/adapters/`) fetches data and hands it, unmodified, to
   the reconciliation/raw-versioning layer described in
   [`ingestion-framework.md`](./ingestion-framework.md). Adapter code is
   source-specific; it knows how to talk to one city's data format, but
-  does not transform the data. No production adapter exists for any
-  city yet — only `FixtureSourceAdapter`, used solely by tests.
+  does not transform the data. **`ChicagoSourceAdapter` is a real
+  production adapter**, exercised against Chicago's live Socrata API
+  and ingested into the application database (see
+  [`operations/chicago-ingestion.md`](./operations/chicago-ingestion.md)).
+  `FixtureSourceAdapter` remains tests/development-only. No second
+  city's adapter exists yet — Denver's has been fully researched (see
+  [`sources/denver.md`](./sources/denver.md)) but building it is
+  blocked on resolving its commercial-reuse/licensing status, not on
+  any remaining technical unknown. Reconciliation against whichever
+  adapter supplies data is **idempotent by construction**: re-fetching
+  an already-seen, unchanged record never creates a duplicate raw
+  version or a spurious "changed" signal (see "Fingerprinting" in
+  [`ingestion-framework.md`](./ingestion-framework.md)).
 - **Immutable/raw source snapshot** (`data/raw/`) — the exact response
   from the source, stored as-is (e.g., the original CSV/JSON), tagged
   with when it was fetched and from where. Never edited in place.
@@ -40,10 +66,15 @@ Public source
   needed for geographic queries (radius search, containment within a
   neighborhood polygon, etc.). Wired up as of Phase 3 (see
   [`ingestion-framework.md`](./ingestion-framework.md) and the root
-  `docker-compose.yml`) — but **only with synthetic test data**. No
-  real city's data has been ingested into it; see
-  [`sources/denver.md`](./sources/denver.md) for why Denver
-  specifically is still held back.
+  `docker-compose.yml`) and, in production, now holds Chicago's real
+  ingested data — on the order of 8.6 million historical incident
+  records, 2001–present (see
+  [`sources/chicago.md`](./sources/chicago.md) and
+  [`performance-validation.md`](./performance-validation.md)). Tests
+  still exercise this layer with synthetic fixture data only, never
+  against the real production database. Denver's data is not in this
+  database at all yet; see [`sources/denver.md`](./sources/denver.md)
+  for why it specifically is still held back.
 - **API** (`backend/`) — a FastAPI service exposing normalized
   incidents with filters (date, category, location, time). The API
   never exposes raw source records directly; it serves the normalized
@@ -112,8 +143,13 @@ for the full explanation, and
 [`sources/chicago-ingestion-design.md`](./sources/chicago-ingestion-design.md#5-deletion--mass-disappearance-safeguard-new)
 for the Chicago-specific research that motivated it. Configuration
 (absolute floor, maximum permitted drop, whether the check is even
-enabled) lives per-`Source`, not hard-coded — no real thresholds are
-set for any source yet, since no production source exists.
+enabled) lives per-`Source`, not hard-coded. Chicago's `Source` row
+carries real, configured values for these (set by
+`python -m app.cli bootstrap-chicago`; the specific numbers and the
+evidence behind them are documented in
+[`sources/chicago-ingestion-design.md`](./sources/chicago-ingestion-design.md)
+§5) — no other source has thresholds configured, since no other
+source is in production yet.
 
 ## Normalized Incident/Offense Model
 
@@ -163,16 +199,24 @@ normalization logic changes, raw versions do not.
 - `backend/` — FastAPI application exposing the incidents API.
   - `app/models/` — SQLAlchemy ORM models (sources, ingestion runs,
     source records, raw versions, incidents, offenses).
-  - `app/adapters/` — the `SourceAdapter` interface and
-    `FixtureSourceAdapter` (tests/development only).
+  - `app/adapters/` — the `SourceAdapter` interface, the production
+    `ChicagoSourceAdapter`, and `FixtureSourceAdapter`
+    (tests/development only).
   - `app/repositories/`, `app/services/` — persistence and
     reconciliation logic; see [`ingestion-framework.md`](./ingestion-framework.md).
+    Also includes `app/services/email.py`, the Contact/feedback path's
+    Resend integration — unrelated to ingestion/reconciliation and the
+    only part of the backend that doesn't touch PostgreSQL.
   - `alembic/` — database migrations.
 - `docker-compose.yml` — local PostgreSQL/PostGIS for development and
   tests.
-- `scripts/ingest/` — per-source *production* ingestion scripts (none
-  yet; city integration remains a future phase — see
-  [`sources/denver.md`](./sources/denver.md)).
+- `scripts/ingest/` — intended for per-source ingestion scripts, but
+  still empty: real production Chicago ingestion is invoked directly
+  via `python -m app.cli ...` (see
+  [`operations/chicago-ingestion.md`](./operations/chicago-ingestion.md)),
+  not via this directory. A second city's ingestion (e.g. Denver, once
+  its licensing question is resolved — see
+  [`sources/denver.md`](./sources/denver.md)) remains future work.
 - `scripts/research/` — small, non-production exploratory scripts used
   to investigate a source's API before building real ingestion.
 - `data/raw/` — raw source snapshots (gitignored by default; see

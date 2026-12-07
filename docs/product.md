@@ -30,17 +30,28 @@ scope (see Non-Goals).
 ## V1 Scope
 
 V1 is the first data-carrying release, built on top of this bootstrap
-phase. It should:
+phase. **Status: implemented and in production for Chicago** — see the
+root [`README.md`](../README.md) and
+[`operations/chicago-ingestion.md`](./operations/chicago-ingestion.md).
+The seven items below are the original V1 specification, kept here as
+the definition of what "V1" means; all seven are done, for Chicago —
+the only source integrated so far (see "Future Phases" below for
+additional cities). V1:
 
-1. Ingest one city's official public crime dataset.
+1. Ingest one city's official public crime dataset. *Done — Chicago's
+   "Crimes — 2001 to Present" dataset, via `ChicagoSourceAdapter`.*
 2. Preserve the raw records exactly as received, with source
-   provenance intact.
+   provenance intact. *Done.*
 3. Normalize records into the internal incident schema (see
-   [`architecture.md`](./architecture.md)).
-4. Expose normalized incidents through a read API.
-5. Display incidents on a map.
-6. Support filtering by date, category, location, and time.
+   [`architecture.md`](./architecture.md)). *Done.*
+4. Expose normalized incidents through a read API. *Done
+   (`GET /api/incidents`, `GET /api/incidents/aggregate`).*
+5. Display incidents on a map. *Done (React + MapLibre GL JS).*
+6. Support filtering by date, category, location, and time. *Done.*
 7. Show basic historical trends (e.g., counts over time, by category).
+   *Done (`GET /api/summary`) — these remain plain reported-incident
+   counts, never risk/danger framing; see "Safety & Ethics
+   Constraints" below.*
 
 ## Explicit Non-Goals
 
@@ -55,8 +66,14 @@ toward in this bootstrap phase:
 - Forecasting or predictive-policing features of any kind (deferred
   indefinitely; see Future Phases for the narrow, explainable
   alternative that may eventually be considered).
-- Authentication/authorization, cloud infrastructure, and CI/CD (all
-  deferred beyond what is trivially useful for this phase).
+- Authentication/authorization and CI/CD — both still deferred beyond
+  what's trivially useful (no user accounts/login exist anywhere in
+  the product, and no CI pipeline is configured in this repository).
+  Minimal production cloud infrastructure (the FastAPI backend and
+  PostgreSQL/PostGIS database hosted on Render) is, however, now in
+  place — see the root [`README.md`](../README.md) — so "cloud
+  infrastructure" itself is no longer accurately described as
+  deferred, only auth and CI/CD are.
 
 ## Safety & Ethics Constraints
 
@@ -86,22 +103,32 @@ just V1:
 
 Roughly in order, each contingent on review of the prior phase:
 
-1. **Bootstrap (this phase).** Repository scaffolding, architecture
-   docs, and a minimal runnable skeleton. No real data source
-   integration yet.
+1. **Bootstrap.** Repository scaffolding, architecture docs, and a
+   minimal runnable skeleton. *Done.*
 2. **Single-city ingestion (V1).** Ingest, normalize, and serve one
-   city's public dataset as described above.
+   city's public dataset as described above. *Done — Chicago is the
+   current production city; see "V1 Scope" above.*
 3. **Multi-source normalization.** Extend ingestion and the normalized
    schema to additional cities, hardening the mapping between varied
-   source schemas and the internal model.
+   source schemas and the internal model. *Not started.* Denver's
+   dataset has been researched in depth (see
+   [`sources/denver.md`](./sources/denver.md) and
+   [`sources/denver-ingestion-design.md`](./sources/denver-ingestion-design.md)),
+   but its production adapter remains blocked on an unresolved
+   commercial-reuse/licensing question, not on any remaining technical
+   unknown; no other city has been evaluated for integration.
 4. **Trend detection.** Area-level and category-level historical trend
    analysis (e.g., moving averages, year-over-year comparisons)
-   presented with clear methodology.
+   presented with clear methodology. *Not started as its own phase.*
+   Note: basic counts-over-time and category-breakdown trends already
+   ship as part of V1 (item 7 above, via `GET /api/summary`) — this
+   phase refers to the more rigorous, explicitly-documented analytical
+   methodology beyond that, which has not been built.
 5. **Explainable, aggregate risk indicators.** Area-level and
    category-level statistical indicators derived from aggregate
    historical patterns, published with their methodology and
    limitations. These indicators must remain explainable and must
-   never resolve to an individual person.
+   never resolve to an individual person. *Not started.*
 
 Forecasting and predictive-policing features are explicitly deferred
 and are not assumed to be built even in later phases without separate,

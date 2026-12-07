@@ -1,12 +1,19 @@
 # Alternate V1 City Comparison
 
-**Status of this document:** source-discovery and comparative research
-only. No production adapter has been built for any city in this
-document. No data from any city here has been ingested into the
-application database. This phase exists to identify the strongest
-fallback(s) for V1 in case Denver's licensing status
-([`denver.md`](./denver.md) §5) does not resolve — it does not change
-Denver's status, and it does not authorize building anything yet.
+**Status of this document:** source-discovery and comparative research,
+as it stood at the time this comparison was written. **Update: the
+Chicago recommendation below (§1, "Recommendation") was since acted
+on** — Chicago now has a real production adapter and its data is
+ingested into the application database (see
+[`chicago.md`](./chicago.md),
+[`chicago-ingestion-design.md`](./chicago-ingestion-design.md), and
+the root `README.md`). No production adapter has been built, and no
+data has been ingested, for any of the *other* four cities compared
+here (NYC, Seattle, SF, LA) — this document's original scope/purpose
+(identifying the strongest fallback(s) for V1 in case Denver's
+licensing status, [`denver.md`](./denver.md) §5, didn't resolve) is
+preserved below unchanged, as the historical reasoning that led to
+choosing Chicago.
 
 **Method:** every finding below was obtained by querying each city's
 own official open-data platform directly (Socrata's SODA API and view
@@ -674,9 +681,13 @@ Per the instructions for this phase, none of this is being done now —
 listed so a future phase knows where to start, mirroring
 `denver-ingestion-design.md`'s own open-questions list:
 
-- Confirm whether Chicago's `case_number` duplicates (629 found) follow
-  a knowable pattern (e.g., always a same-day amendment) before
-  deciding whether `case_number` or `id` should anchor
+- ~~Confirm whether Chicago's `case_number` duplicates (629 found)
+  follow a knowable pattern... before deciding whether `case_number`
+  or `id` should anchor `incidents.external_incident_id`.~~ **Done** —
+  resolved in [`chicago.md`](./chicago.md) §1 (the duplicates are
+  fully explained by a publisher-documented one-row-per-homicide-victim
+  policy) and implemented accordingly: `id` anchors
+  `source_records.external_record_id`, `case_number` anchors
   `incidents.external_incident_id`.
 - Design the two-dataset merge for NYC (Historic + Current YTD) at the
   adapter level — likely fetch both, de-duplicate by `cmplnt_num`,

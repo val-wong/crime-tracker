@@ -34,8 +34,12 @@ disclaimer and citation):
 > site is subject to change at any time. It is understood that the
 > data provided at this site is being used at one's own risk.
 
-This has not yet been added to the (not-yet-built) frontend — flagged
-here so it isn't forgotten before any public release.
+**Done** — this exact sentence is rendered by the production frontend
+(`frontend/src/components/DataCaveatInfo.tsx`'s `CHICAGO_ATTRIBUTION`
+constant, mirrored server-side in
+`backend/app/services/status.py`/`GET /api/status`) in the live app's
+"About this data" panel. Kept here as the attribution requirement's
+source of truth and citation, not as an outstanding TODO.
 
 ## Environment variables
 

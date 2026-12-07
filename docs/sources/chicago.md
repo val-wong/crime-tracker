@@ -289,19 +289,24 @@ historical records as removed** — a serious, concrete risk this
 specific piece of Chicago research surfaced that Denver's research
 never had reason to raise.
 
-**Recommendation — a new safeguard, not yet implemented:** a
+**Recommendation — since implemented as a real safeguard:** a
 **plausibility check on the *scale* of change**, applied before
 trusting a "complete" run's missing-record list, e.g.: if the count of
 records a complete run would mark newly-missing exceeds some
 configurable fraction of the previously-active total (a threshold
 needing real tuning, not guessed here), treat the run as suspicious —
 log/alert a human, and withhold removal-evidence accumulation for that
-run, even though the fetch itself reported no errors. This is a
+run, even though the fetch itself reported no errors. This was a
 concrete architectural gap this Chicago-specific investigation
-surfaced; see
+surfaced, and it is no longer just a recommendation:
+`app/services/plausibility.py` implements exactly this check, and
+Chicago's production `Source` row carries real, tuned threshold values
+for it (set via `python -m app.cli bootstrap-chicago`). See
 [`chicago-ingestion-design.md`](./chicago-ingestion-design.md) §5 for
-the fuller design treatment, and the corresponding note added to
-[`architecture.md`](../architecture.md).
+the fuller design treatment and the specific threshold numbers, and
+[`architecture.md`](../architecture.md) and
+[`ingestion-framework.md`](../ingestion-framework.md#complete-vs-trusted-for-deletion-inference)
+for how it's wired into reconciliation.
 
 **No other deletion-behavior documentation was found** (e.g., no
 explicit statement that individual old records are ever intentionally

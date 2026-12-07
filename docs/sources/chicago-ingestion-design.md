@@ -301,6 +301,16 @@ run can now be partially committed — a real design change, not a small
 patch) — flagged here as a concrete, observed limitation for whoever
 next works on this adapter, rather than a hypothetical concern.
 
+**Update — fixed in a later phase:** this limitation is resolved. Full
+reconciliation now commits in checkpoints (roughly every 10,000
+records: 5 batches of 2,000, by default) rather than holding one
+multi-hour transaction, while still never computing deletion evidence
+until the entire fetch has been processed. See
+[`../reconciliation-transactions.md`](../reconciliation-transactions.md)
+for the full redesign and exactly how "stop safely" was re-derived for
+a partially-committed run — this section is kept as the original
+problem statement that motivated it, not as a current limitation.
+
 ---
 
 ## 8. Incident/offense mapping (implemented)
@@ -368,14 +378,21 @@ production drift.
 2. A real scheduled job to run `incremental-ingest-chicago` regularly
    and `full-reconcile-chicago` periodically — explicitly out of scope
    ("do not build a scheduler/daemon yet").
-3. The true full 8.6M-row historical census itself — not run this
-   phase (§7); the exact same command that was run in bounded form is
-   what would run it, whenever that's scheduled.
+3. ~~The true full 8.6M-row historical census itself — not run this
+   phase.~~ **Update: this has since been run.** The full, unbounded
+   census is live in production — see
+   [`../reconciliation-transactions.md`](../reconciliation-transactions.md)
+   (which measures the real ~3h44m single-transaction run that
+   motivated the checkpointing redesign) and
+   [`../performance-validation.md`](../performance-validation.md)
+   (measured directly against the complete 8,629,893-incident dataset).
 4. Minor open items carried over from `chicago.md`, not newly resolved
    here: the `G183906` double-date case, exact `:@computed_region_*`
    field meanings, `iucr`↔`fbi_code` mapping uniformity across all 434
    codes.
-5. Licensing remains `CLEAR` per prior research — unchanged by this
+5. ~~Licensing remains `CLEAR` per prior research — unchanged by this
    phase, but the required attribution text must still be included
-   before any public release (see
-   [`docs/operations/chicago-ingestion.md`](../operations/chicago-ingestion.md)).
+   before any public release.~~ **Update: done.** The required
+   attribution sentence is live in production (see
+   [`docs/operations/chicago-ingestion.md`](../operations/chicago-ingestion.md)
+   "Required attribution").
